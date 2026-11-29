@@ -23,6 +23,13 @@ from rich.panel import Panel
 from rich.prompt import Confirm, IntPrompt, Prompt
 from rich.table import Table
 
+from src.core.batch import (
+    MAX_BATCH_ITEMS,
+    BatchDownloader,
+    BatchFileError,
+    looks_like_batch_file,
+    parse_batch_file,
+)
 from src.core.converter import AudioConverter, AudioFormat
 from src.core.cookies import Browser, CookieManager
 from src.core.dependencies import DependencyChecker
@@ -127,6 +134,7 @@ class UniversalDownloader:
         # Inicializar componentes que dependen de base_path
         self.downloader = MediaDownloader(self.base_path, self.console, self.database)
         self.playlist_downloader = PlaylistDownloader(self.downloader, self.console)
+        self.batch_downloader = BatchDownloader(self.downloader, self.console)
         self.cookie_manager = CookieManager(self.base_path, self.console, self.database)
 
         self.console.print(f"\n[green]✓[/green] Entorno configurado: [bold]{self.env_info.display_name}[/bold]")
@@ -163,7 +171,10 @@ class UniversalDownloader:
         """Menú de descarga."""
         self.console.print("\n[bold cyan]═══ DESCARGAR CONTENIDO ═══[/bold cyan]\n")
 
-        raw_url = Prompt.ask("Ingrese la URL del contenido")
+        raw_url = Prompt.ask("Ingrese la URL del contenido (o la ruta a un .txt con varias URLs)")
+        if looks_like_batch_file(raw_url):
+            self._download_batch(raw_url)
+            return
         url = normalize_url(raw_url)
 
         if not url:
@@ -329,9 +340,71 @@ class UniversalDownloader:
                 )
                 self._show_playlist_summary(retry)
 
-    def _show_playlist_summary(self, summary: PlaylistSummary) -> None:
-        """Muestra el resumen final de una descarga de playlist."""
-        self.console.print("\n[bold cyan]═══ RESUMEN DE LA PLAYLIST ═══[/bold cyan]")
+    def _download_batch(self, raw_path: str) -> None:
+        """Flujo de descarga por lotes desde un archivo .txt (una URL por línea)."""
+        self.console.print("\n[bold cyan]═══ DESCARGA POR LOTES ═══[/bold cyan]\n")
+
+        path = normalize_user_path(raw_path)
+        if path is None:
+            self.console.print("[yellow]⚠ Ruta vacía[/yellow]")
+            return
+        try:
+            batch = parse_batch_file(path)
+        except BatchFileError as e:
+            self.console.print(f"[red]✗ {e}[/red]")
+            return
+
+        self.console.print(
+            f"[bold]{path.name}[/bold]: {len(batch.items)} URLs válidas, "
+            f"{len(batch.invalid)} rechazadas, {batch.duplicates} duplicadas"
+        )
+        if batch.invalid:
+            table = Table(box=box.SIMPLE)
+            table.add_column("Línea", justify="right")
+            table.add_column("Contenido")
+            table.add_column("Motivo")
+            for line in batch.invalid:
+                table.add_row(str(line.line_number), line.text[:60], line.reason)
+            self.console.print(table)
+        if batch.truncated:
+            self.console.print(f"[yellow]⚠ Solo se procesarán las primeras {MAX_BATCH_ITEMS} URLs[/yellow]")
+        if not batch.items:
+            self.console.print("[yellow]⚠ No hay URLs válidas para descargar[/yellow]")
+            return
+
+        selection = self._ask_quality()
+        if selection is None:
+            return
+        quality, choice, audio_format = selection
+
+        self.console.print(f"\n[dim]Destino: {self.base_path}[/dim]")
+        if not Confirm.ask(f"¿Descargar {len(batch.items)} URLs?", default=True):
+            self.console.print("[dim]Operación cancelada[/dim]")
+            return
+
+        on_success = None
+        if choice == 3 and audio_format:
+            def on_success(result) -> None:
+                self._process_audio_with_metadata(result, audio_format)
+
+        self.console.print("\n[cyan]Iniciando descarga del lote (Ctrl+C para detener)...[/cyan]")
+        summary = self.batch_downloader.download_items(
+            batch.items, quality, self.base_path,
+            download_thumbnail=(choice == 3), on_success=on_success,
+        )
+        self._show_playlist_summary(summary, heading="RESUMEN DEL LOTE")
+
+        if summary.failed and not summary.interrupted:
+            if Confirm.ask(f"\n¿Reintentar las {len(summary.failed)} URLs fallidas?", default=False):
+                retry = self.batch_downloader.download_items(
+                    [o.entry for o in summary.failed], quality, self.base_path,
+                    download_thumbnail=(choice == 3), on_success=on_success, total=len(batch.items),
+                )
+                self._show_playlist_summary(retry, heading="RESUMEN DEL LOTE")
+
+    def _show_playlist_summary(self, summary: PlaylistSummary, heading: str = "RESUMEN DE LA PLAYLIST") -> None:
+        """Muestra el resumen final de una descarga de playlist o de lote."""
+        self.console.print(f"\n[bold cyan]═══ {heading} ═══[/bold cyan]")
         self.console.print(
             f"[green]✓ Descargados: {len(summary.succeeded)}[/green]  "
             f"[red]✗ Fallidos: {len(summary.failed)}[/red]  "
