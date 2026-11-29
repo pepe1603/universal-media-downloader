@@ -4,7 +4,7 @@ CLI multiplataforma para descargar contenido multimedia desde múltiples platafo
 
 ## Estado Actual
 
-✅ **Fase 5 Completada** - Soporte para contenido privado con cookies
+✅ **v0.2.0** - Descarga de playlists de YouTube (Fase 5: cookies para contenido privado completada)
 
 ## Plataformas soportadas
 
@@ -15,8 +15,9 @@ CLI multiplataforma para descargar contenido multimedia desde múltiples platafo
 
 ## Características
 
-### Implementadas (Fases 1, 2, 3, 4 y 5)
+### Implementadas (Fases 1 a 5 + v0.2.0)
 - ✅ Descarga de video en máxima calidad disponible
+- ✅ **Descarga de playlists de YouTube** (fallos aislados, reanudación, reintento de fallidos) — ver [Playlists de YouTube](#playlists-de-youtube)
 - ✅ Descarga en calidad recomendada (720p)
 - ✅ Detección automática de plataforma desde URL
 - ✅ Verificación de dependencias (FFmpeg, yt-dlp)
@@ -165,6 +166,8 @@ La aplicación detecta automáticamente si estás en Termux o computadora y ajus
     - 1: Máxima disponible
     - 2: Recomendada (720p)
 
+> Si la URL es una playlist de YouTube, UMD muestra el resumen de la lista y pide confirmación antes de descargarla. Ver [Playlists de YouTube](#playlists-de-youtube).
+
 ## Ejemplo de descarga de audio
 
 1. Selecciona opción 1: "Descargar contenido"
@@ -309,7 +312,7 @@ Los archivos se guardan en:
 
 ### Fase 2 ✅ (Completada)
 
-- onversión de audio (MP3, M4A, FLAC, OGG, WAV)
+- Conversión de audio (MP3, M4A, FLAC, OGG, WAV)
 - Descarga de miniaturas
 - Inserción de carátulas
 - Metadatos ID3 (artista, título, álbum, fecha)
@@ -337,6 +340,12 @@ Los archivos se guardan en:
 - Persistencia de configuración en SQLite
 - Sugerencia automática al detectar errores de autenticación
 
+### v0.2.0 ✅ (Completada)
+- Descarga de playlists de YouTube (máx. 200 videos)
+- Omisión de videos privados, eliminados o ya descargados (reanudación)
+- Reintento de fallidos, corte tras 5 fallos seguidos, interrupción con Ctrl+C
+- Enlaces `watch?v=...&list=...` descargan solo el video salvo que se elija la lista
+
 ### Fase 6 (Próxima)
 
 - API REST con FastAPI
@@ -350,6 +359,7 @@ universal-media-downloader/
 │   ├── main.py              # Punto de entrada y menú principal
 │   ├── core/
 │   │   ├── downloader.py    # Lógica de descarga con yt-dlp
+│   │   ├── playlist.py      # Descarga de playlists de YouTube
 │   │   ├── converter.py     # Conversión de audio con FFmpeg
 │   │   ├── metadata.py      # Incrustación de metadatos y carátulas
 │   │   ├── exporter.py      # Exportación de historial
