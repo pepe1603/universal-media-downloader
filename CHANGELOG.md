@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- Descarga por lotes desde un archivo `.txt` (`src/core/batch.py`): una URL por línea de cualquier plataforma soportada, con validación, eliminación de duplicados, fallos aislados, omisión de ya descargados y reintento de fallidos.
+
 ## [0.2.0] - 2026-11-22
 
 ### Added
