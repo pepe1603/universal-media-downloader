@@ -34,7 +34,12 @@ from src.core.converter import AudioConverter, AudioFormat
 from src.core.cookies import Browser, CookieManager
 from src.core.dependencies import DependencyChecker
 from src.core.downloader import MediaDownloader, Quality
-from src.core.environment import EnvironmentDetector, EnvironmentInfo, EnvironmentType
+from src.core.environment import (
+    ANDROID_STORAGE_ROOT,
+    EnvironmentDetector,
+    EnvironmentInfo,
+    EnvironmentType,
+)
 from src.core.exporter import HistoryExporter
 from src.core.file_organizer import DestinationFolder, FileOrganizer
 from src.core.metadata import AudioMetadata, MetadataHandler
@@ -437,7 +442,7 @@ class UniversalDownloader:
         destination = dest_map[choice_str]
 
         # La ruta base para organizer es /storage/emulated/0
-        storage_base = Path("/storage/emulated/0")
+        storage_base = ANDROID_STORAGE_ROOT
 
         result = self.file_organizer.move_to_folder(file_path, destination, storage_base)
 
@@ -753,7 +758,7 @@ class UniversalDownloader:
 
         self.console.print("\n[cyan]Organizando archivos...[/cyan]")
 
-        storage_base = Path("/storage/emulated/0")
+        storage_base = ANDROID_STORAGE_ROOT
         results = self.file_organizer.auto_organize(self.base_path, storage_base)
 
         success_count = sum(1 for r in results if r.success)
