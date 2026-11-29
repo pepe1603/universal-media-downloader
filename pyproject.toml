@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "universal-media-downloader"
-version = "0.3.0"
+version = "0.3.1"
 description = "Descargador universal de video/audio (yt-dlp + FFmpeg) con CLI interactiva"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -14,6 +14,8 @@ keywords = ["yt-dlp", "downloader", "ffmpeg", "cli", "termux"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "License :: OSI Approved :: MIT License",
     "Environment :: Console",
     "Operating System :: OS Independent",
