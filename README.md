@@ -4,7 +4,7 @@ CLI multiplataforma para descargar contenido multimedia desde múltiples platafo
 
 ## Estado Actual
 
-✅ **v0.2.0** - Descarga de playlists de YouTube (Fase 5: cookies para contenido privado completada)
+✅ **v0.3.0** - Descarga por lotes desde .txt y menús más fáciles de usar
 
 ## Plataformas soportadas
 
@@ -15,7 +15,7 @@ CLI multiplataforma para descargar contenido multimedia desde múltiples platafo
 
 ## Características
 
-### Implementadas (Fases 1 a 5 + v0.2.0)
+### Implementadas (Fases 1 a 5 + v0.2.0 y v0.3.0)
 - ✅ Descarga de video en máxima calidad disponible
 - ✅ **Descarga de playlists de YouTube** (fallos aislados, reanudación, reintento de fallidos) — ver [Playlists de YouTube](#playlists-de-youtube)
 - ✅ **Descarga por lotes** desde un archivo `.txt` con varias URLs — ver [Descarga por lotes](#descarga-por-lotes)
@@ -357,8 +357,9 @@ Los archivos se guardan en:
 - Reintento de fallidos, corte tras 5 fallos seguidos, interrupción con Ctrl+C
 - Enlaces `watch?v=...&list=...` descargan solo el video salvo que se elija la lista
 
-### Próxima versión
+### v0.3.0 ✅ (Completada)
 - Descarga por lotes desde un archivo `.txt` con varias URLs
+- Menús reagrupados, con descripciones, `0` para regresar y textos en español
 
 ### Fase 6 (Próxima)
 
