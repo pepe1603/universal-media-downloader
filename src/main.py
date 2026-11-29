@@ -61,7 +61,7 @@ console = Console()
 
 # Constantes
 APP_NAME = "Universal Media Downloader"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 HOME = "Inicio"
 MAX_LISTED_FILES = 20
 
