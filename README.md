@@ -46,92 +46,49 @@ CLI multiplataforma para descargar contenido multimedia desde múltiples platafo
 
 ## Instalación
 
-### Windows / Linux / macOS
-
-1. Clonar repositorio:
-
-```bash
-git clone https://github.com/pepe1603/universal-media-downloader.git
-cd universal-media-downloader
-
-```
-
-2. Crear entorno virtual:
-
-```bash
-python -m venv venv 
-```
-
-3. Activar entorno virtual:
-
-- Windows (Git Bash): source venv/Scripts/activate
-- Linux/macOS: source venv/bin/activate
-
-4. Instalar dependencias:
-
-```bash
-pip install -r requirements.txt 
-```
-
-5. Importante: Asegúrate de tener FFmpeg instalado:
-
-- Windows: ```winget install FFmpeg```
-- Linux: ```sudo apt install ffmpeg```
-- macOS: ```brew install ffmpeg```
+Se instala **una sola vez** con [uv](https://docs.astral.sh/uv/). Después basta con escribir `umd` en cualquier carpeta.
 
 ### Android (Termux)
 
-1. Instalar Termux desde F-Droid (recomendado):
-
-    - https://f-droid.org/packages/com.termux/
-
-2. Actualizar paquetes:
+Instala Termux desde [F-Droid](https://f-droid.org/packages/com.termux/) y ejecuta:
 
 ```bash
-    pkg update && pkg upgrade
+pkg update && pkg install python ffmpeg git uv
+termux-setup-storage          # acepta el permiso de almacenamiento
+uv tool install git+https://github.com/pepe1603/universal-media-downloader
+umd
 ```
 
-3. Instalar dependencias
+### Linux / macOS
+
+Instala uv ([instrucciones](https://docs.astral.sh/uv/getting-started/installation/)), FFmpeg y git (`sudo apt install ffmpeg git` o `brew install ffmpeg git`), y luego:
 
 ```bash
-    pkg install python ffmpeg git
+uv tool install git+https://github.com/pepe1603/universal-media-downloader
+umd
 ```
 
-4. Configurar almacenamiento:
+### Windows
 
-```bash
-    termux-setup-storage
-```
-(Acepta los permisos cuando se soliciten)
-
-5. Clonar repositorio:
-
-```bash
-    cd ~
-    git clone https://github.com/pepe1603/universal-media-downloader.git
-    cd universal-media-downloader
+```powershell
+winget install astral-sh.uv Gyan.FFmpeg Git.Git
+# cierra y abre la terminal
+uv tool install git+https://github.com/pepe1603/universal-media-downloader
+umd
 ```
 
-6. Crear entorno virtual e Instalar dependencias: 
+### Después de instalar
 
-```bash
-    python -m venv venv
-    source venv/bin/activate
-    pip install -r requirements.txt
-```
-
-7. Mantener Termux despierto (opcional pero recomendado):
-
-```bash
-    termux-wake-lock
-```
+- **`umd` no se encuentra:** ejecuta `uv tool update-shell` y abre otra terminal.
+- **Actualizar:** `uv tool upgrade universal-media-downloader`
+- **Desinstalar:** `uv tool uninstall universal-media-downloader`
+- **Sin uv:** `pip install git+https://github.com/pepe1603/universal-media-downloader` también deja disponible el comando `umd`.
+- **Termux:** `termux-wake-lock` evita que el teléfono corte descargas largas.
 
 ## Uso
 
 ```bash
-umd                  # tras `pip install -e .`
-# o, sin instalar el paquete:
-python src/main.py
+umd
 ```
 
 Para diagnosticar errores: `UMD_DEBUG=1 umd` (activa logging detallado y muestra el traceback).
@@ -310,7 +267,6 @@ Los archivos se guardan en:
 - mutagen (metadatos ID3)
 - SQLite (base de datos de historial)
 - Rich (UI terminal profesional)
-- Pydantic (validación de datos)
 
 ## Roadmap
 
@@ -401,7 +357,12 @@ universal-media-downloader/
 
 ## Desarrollo
 
+Para modificar el código, clona el repositorio e instálalo en modo editable (`python src/main.py` también funciona sin instalar):
+
 ```bash
+git clone https://github.com/pepe1603/universal-media-downloader.git
+cd universal-media-downloader
+python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
 pip install -e ".[dev]"
 ruff check src tests
 python -m pytest tests -q --cov
