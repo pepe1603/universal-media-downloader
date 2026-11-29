@@ -13,6 +13,9 @@ from typing import List, Optional
 
 from rich.console import Console
 
+# Raíz del almacenamiento compartido de Android (Descargas, Música, Movies...).
+ANDROID_STORAGE_ROOT = Path("/storage/emulated/0")
+
 
 class EnvironmentType(Enum):
     """Tipos de entorno detectados."""
@@ -94,7 +97,7 @@ class EnvironmentDetector:
         home = Path.home()
 
         # Verificar permiso de almacenamiento
-        storage_path = Path("/storage/emulated/0")
+        storage_path = ANDROID_STORAGE_ROOT
         has_permission = storage_path.exists() and os.access(storage_path, os.W_OK)
 
         if has_permission:
