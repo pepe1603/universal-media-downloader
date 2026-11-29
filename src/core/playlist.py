@@ -118,7 +118,7 @@ class PlaylistInfo:
 
 @dataclass
 class EntryOutcome:
-    """Resultado del procesamiento de un elemento."""
+    """Resultado del procesamiento de un elemento (de playlist o de lote)."""
     entry: PlaylistEntry
     status: str
     message: str = ""
