@@ -2,6 +2,14 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- Instalación con un solo comando: `uv tool install git+https://github.com/pepe1603/universal-media-downloader` y después `umd` (README).
+
+### Removed
+- Dependencias sin uso `pydantic`, `ffmpeg-python` y `platformdirs`: la instalación en Termux ya no necesita compilar `pydantic-core` (Rust).
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
