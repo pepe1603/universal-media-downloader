@@ -4,7 +4,7 @@ CLI multiplataforma para descargar contenido multimedia desde múltiples platafo
 
 ## Estado Actual
 
-✅ **v0.3.0** - Descarga por lotes desde .txt y menús más fáciles de usar
+✅ **v0.3.1** - Instalación con un solo comando (`uv tool install`) y después solo `umd`
 
 ## Plataformas soportadas
 
