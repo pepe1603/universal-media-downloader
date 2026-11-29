@@ -18,6 +18,7 @@ CLI multiplataforma para descargar contenido multimedia desde múltiples platafo
 ### Implementadas (Fases 1 a 5 + v0.2.0)
 - ✅ Descarga de video en máxima calidad disponible
 - ✅ **Descarga de playlists de YouTube** (fallos aislados, reanudación, reintento de fallidos) — ver [Playlists de YouTube](#playlists-de-youtube)
+- ✅ **Descarga por lotes** desde un archivo `.txt` con varias URLs — ver [Descarga por lotes](#descarga-por-lotes)
 - ✅ Descarga en calidad recomendada (720p)
 - ✅ Detección automática de plataforma desde URL
 - ✅ Verificación de dependencias (FFmpeg, yt-dlp)
@@ -222,6 +223,24 @@ Pega una URL de lista (`youtube.com/playlist?list=...` o un `watch?v=...&list=..
 - **Ctrl+C** detiene la lista de forma ordenada y muestra el resumen parcial.
 - Listas privadas o con restricción de edad: configura antes las cookies de YouTube.
 
+## Descarga por lotes
+
+En **Descargar contenido**, en lugar de una URL, escribe la ruta a un archivo `.txt` con una URL por línea:
+
+```text
+# Líneas vacías y las que empiezan por # se ignoran
+https://www.youtube.com/watch?v=dQw4w9WgXcQ
+https://www.tiktok.com/@usuario/video/123456
+www.instagram.com/reel/ABC123/
+```
+
+- Admite mezclar plataformas (YouTube, Facebook, Instagram, TikTok). Se elige **una calidad para todo el lote**.
+- Antes de descargar muestra cuántas URLs son válidas y una tabla con las líneas rechazadas (URL inválida, plataforma no soportada o playlist).
+- Las URLs repetidas se descargan una sola vez. Máximo 500 URLs y 1 MiB por archivo.
+- Las **playlists** no se expanden dentro de un lote: descárgalas pegando su URL directamente.
+- Igual que las playlists: omite lo ya descargado, un fallo no detiene el resto, 5 fallos seguidos detienen el lote, Ctrl+C muestra el resumen parcial y puedes reintentar los fallidos.
+- Los archivos se guardan en la carpeta base, en la subcarpeta de cada plataforma.
+
 ## Cookies para contenido privado
 
 Para descargar videos privados, restringidos por edad o que requieren inicio de sesión, necesitas configurar cookies de tu navegador.
@@ -346,6 +365,9 @@ Los archivos se guardan en:
 - Reintento de fallidos, corte tras 5 fallos seguidos, interrupción con Ctrl+C
 - Enlaces `watch?v=...&list=...` descargan solo el video salvo que se elija la lista
 
+### Próxima versión
+- Descarga por lotes desde un archivo `.txt` con varias URLs
+
 ### Fase 6 (Próxima)
 
 - API REST con FastAPI
@@ -360,6 +382,7 @@ universal-media-downloader/
 │   ├── core/
 │   │   ├── downloader.py    # Lógica de descarga con yt-dlp
 │   │   ├── playlist.py      # Descarga de playlists de YouTube
+│   │   ├── batch.py         # Descarga por lotes desde archivo .txt
 │   │   ├── converter.py     # Conversión de audio con FFmpeg
 │   │   ├── metadata.py      # Incrustación de metadatos y carátulas
 │   │   ├── exporter.py      # Exportación de historial
