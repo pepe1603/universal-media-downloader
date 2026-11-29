@@ -7,6 +7,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ### Added
 - Descarga por lotes desde un archivo `.txt` (`src/core/batch.py`): una URL por línea de cualquier plataforma soportada, con validación, eliminación de duplicados, fallos aislados, omisión de ya descargados y reintento de fallidos.
 
+### Changed
+- Menús más fáciles de entender (`src/ui/menu.py`): el menú principal pasa a 4 opciones (Descargar, Mis descargas, Organizar archivos, Ajustes) con descripción y la misma numeración en móvil y computadora; `0` siempre es Regresar/Salir; Enter ya no cierra el programa y salir pide confirmación; la pantalla se limpia y muestra la ruta (`Inicio › …`); mensajes y preguntas sí/no (`s`/`n`) en español.
+
 ## [0.2.0] - 2026-11-22
 
 ### Added

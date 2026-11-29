@@ -139,42 +139,45 @@ Para diagnosticar errores: `UMD_DEBUG=1 umd` (activa logging detallado y muestra
 La aplicación detecta automáticamente si estás en Termux o computadora y ajusta las rutas y opciones disponibles.
 
 
-# Menú principal (Computadora)
-    1. Descargar contenido - Descarga videos o audio desde URLs
-    2. Consultar descargas - Busca en el historial de descargas
-    3. Exportar historial - Exporta a TXT, Markdown o JSON
-    4. Resumen reciente - Estadísticas y últimas descargas
-    5. Limpiar errores - Elimina descargas fallidas del historial
-    6. Cambiar usuario - Cambia el nombre de usuario
-    7. Configuración - Verifica dependencias y base de datos
+## Cómo se usa
 
-# Menu principal (Movil/Termux)
-    1. Descargar contenido - Descarga videos o audio desde URLs
-    2. Consultar descargas - Busca en el historial de descargas
-    3. Exportar historial - Exporta a TXT, Markdown o JSON
-    4. Resumen reciente - Estadísticas y últimas descargas
-    5. Limpiar errores - Elimina descargas fallidas del historial
-    6. 📁 Organizar archivos - Mueve archivos a Descargas/Música/Videos
-    7. Cambiar usuario - Cambia el nombre de usuario
-    8. Configuración - Verifica dependencias y entorno
+Cada pantalla muestra opciones numeradas con una breve explicación. Escribe el número y pulsa **Enter**:
 
-# Ejemplo de descarga de video
+- **Enter** sin escribir nada elige la opción por defecto (la que aparece entre paréntesis).
+- **0** siempre es *Regresar* (o *Salir* en el menú principal, que pide confirmación).
+- Las preguntas de sí/no se responden con **s** o **n**.
+- Arriba de cada pantalla se ve dónde estás, p. ej. `Inicio › Mis descargas › Exportar`.
 
-1. Selecciona tipo de dispositivo (Móvil/Computadora)
-2. Selecciona opción 1: "Descargar contenido"
-3. Ingresa la URL (ejemplo: https://www.youtube.com/watch?v=dQw4w9WgXcQ)
-4. Selecciona calidad:
-    - 1: Máxima disponible
-    - 2: Recomendada (720p)
+### Menú principal
 
-> Si la URL es una playlist de YouTube, UMD muestra el resumen de la lista y pide confirmación antes de descargarla. Ver [Playlists de YouTube](#playlists-de-youtube).
+    1. 📥 Descargar            Video, música, playlist o lista de enlaces (.txt)
+    2. 📋 Mis descargas        Ver, buscar, resumen y exportar el historial
+    3. 📁 Organizar archivos   Mover a Descargas, Música o Videos (solo móvil/Termux)
+    4. ⚙️  Ajustes              Usuario, cookies y comprobar el programa
+    0. 🚪 Salir
 
-## Ejemplo de descarga de audio
+Los números son los mismos en computadora y móvil (en computadora no aparece el 3).
 
-1. Selecciona opción 1: "Descargar contenido"
-2. Ingresa la URL de YouTube
-3. Selecciona opción 3: "Convertir a audio"
-4. Selecciona formato de audio:
+**Mis descargas:** últimas descargas · buscar por nombre, plataforma o fecha · resumen · exportar historial · borrar descargas fallidas.
+
+**Ajustes:** cambiar usuario · cookies (contenido privado) · comprobar el programa (FFmpeg, yt-dlp, carpetas y base de datos).
+
+### Ejemplo: descargar un video
+
+1. En el menú principal, elige **1 Descargar**.
+2. Pega el enlace (ejemplo: https://www.youtube.com/watch?v=dQw4w9WgXcQ).
+3. Elige qué guardar:
+    - 1: Video 720p (recomendado)
+    - 2: Video en máxima calidad
+    - 3: Solo audio
+
+> Si el enlace es una playlist de YouTube, UMD muestra el resumen de la lista y pide confirmación antes de descargarla. Ver [Playlists de YouTube](#playlists-de-youtube).
+
+### Ejemplo: descargar solo el audio
+
+1. Elige **1 Descargar** y pega el enlace.
+2. Elige **3 Solo audio**.
+3. Elige el formato (si no sabes cuál, MP3):
     - 1: MP3 (Recomendado)
     - 2: M4A (Apple/iOS)
     - 3: FLAC (Sin pérdida)
@@ -190,22 +193,11 @@ El sistema automáticamente:
 - Registra la descarga en el historial SQLite
 - Elimina archivos temporales
 
-# Ejemplo de consulta de historial
+### Ejemplo: consultar y exportar el historial
 
-1. Selecciona opción 2: "Consultar descargas"
-2. Elige el tipo de búsqueda:
-    - Ver últimas 20 descargas
-    - Buscar por plataforma (YouTube, Facebook, Instagram, TikTok)
-    - Buscar por rango de fechas
-    - Buscar por texto en el título
-
-# Ejemplo de exportación
-
-1. Selecciona opción 3: "Exportar historial"
-2. Elige el formato:
-    - TXT: Texto plano legible
-    - Markdown: Formato con encabezados y listas
-    - JSON: Datos estructurados para procesamiento
+1. Elige **2 Mis descargas**.
+2. Elige una búsqueda (últimas, por nombre, por plataforma o por fecha) o **6 Exportar historial**.
+3. Al exportar, elige el formato: TXT (texto plano), Markdown o JSON. El archivo se guarda en la carpeta `exports/`.
 
 
 ## Playlists de YouTube
@@ -262,14 +254,14 @@ UniversalDownloader/
 1. Instala la extensión "Get cookies.txt LOCALLY" en tu navegador
 2. Inicia sesión en la plataforma (YouTube, Instagram, etc.)
 3. Exporta las cookies con la extensión
-4. En UMD: Configuración > Gestionar cookies > Cargar cookies para una plataforma
+4. En UMD: Ajustes > Cookies > Cargar archivo de cookies
 5. Selecciona la plataforma (YouTube, Instagram, etc.)
 6. Ingresa la ruta al archivo exportado
 7. El archivo se copiará automáticamente a `cookies/[plataforma].txt`
 
 **Opción B: Extraer del navegador (automático)**
 
-1. Ve a Configuración > Gestionar cookies > Extraer cookies del navegador
+1. Ve a Ajustes > Cookies > Tomar cookies del navegador
 2. Selecciona la plataforma
 3. Elige el navegador detectado (Chrome, Firefox, Edge, etc.)
 4. El sistema extraerá las cookies automáticamente
@@ -281,13 +273,13 @@ UniversalDownloader/
     ```bash
     cp /sdcard/Download/instagram_cookies.txt ~/instagram_cookies.txt
     ```
-3. En UMD: Configuración > Gestionar cookies > Cargar cookies para una plataforma
+3. En UMD: Ajustes > Cookies > Cargar archivo de cookies
 4. Selecciona la plataforma e ingresa la ruta al archivo
 
 ### Verificar cookies
 
 Puedes probar si tus cookies siguen vigentes desde:
-- Configuración > Gestionar cookies > Probar cookies de una plataforma
+- Ajustes > Cookies > Probar cookies
 
 > **Nota:** Las cookies expiran periódicamente. Si una descarga falla con error de autenticación, re-exporta tus cookies.
 
