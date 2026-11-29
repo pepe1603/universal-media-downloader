@@ -1,7 +1,7 @@
 # UMD (Universal Media Downloader) — Claude Code guide
 
 ## Stack
-Python 3.12+, yt-dlp, FFmpeg, mutagen, SQLite, Rich, Pydantic. Entry point: `src/main.py`.
+Python 3.12+, yt-dlp, FFmpeg, mutagen, SQLite, Rich. Entry point: `src/main.py` (comando `umd`).
 
 ## Layout
 - `src/core/`: downloader, converter, metadata, exporter, dependencies, environment, file_organizer, cookies
