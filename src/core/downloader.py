@@ -334,13 +334,13 @@ class MediaDownloader:
                     "\n\n💡 Error 403 (Forbidden). Posibles causas:\n"
                     "  • Video muy largo (>1 hora): YouTube puede limitar descargas\n"
                     "  • Restricción geográfica o de edad\n"
-                    "  • Cookies requeridas: Configuración > Gestionar cookies\n"
+                    "  • Cookies requeridas: Ajustes > Cookies\n"
                     "  • Actualiza yt-dlp: pip install --upgrade yt-dlp"
                 )
             elif is_auth_error and not self.cookie_manager.is_active(platform):
                 suggestion = (
                     "\n\n💡 Este contenido requiere autenticación. "
-                    "Configura cookies en: Configuración > Gestionar cookies"
+                    "Configura cookies en: Ajustes > Cookies"
                 )
 
             full_error_msg = f"Error de descarga: {error_msg}{suggestion}"

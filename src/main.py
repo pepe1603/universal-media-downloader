@@ -20,7 +20,7 @@ from typing import Optional
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
-from rich.prompt import Confirm, IntPrompt, Prompt
+from rich.prompt import Prompt
 from rich.table import Table
 
 from src.core.batch import (
@@ -47,6 +47,7 @@ from src.core.playlist import (
 )
 from src.platforms.detector import Platform, PlatformDetector
 from src.storage.database import Database
+from src.ui.menu import BACK_KEY, ConfirmPrompt, MenuOption, ask_menu, pause, show_header
 from src.ui.validation import normalize_url, normalize_user_path, normalize_username
 
 # Forzar UTF-8 en stdout/stderr antes de crear Console()
@@ -61,6 +62,8 @@ console = Console()
 # Constantes
 APP_NAME = "Universal Media Downloader"
 VERSION = "0.2.0"
+HOME = "Inicio"
+MAX_LISTED_FILES = 20
 
 
 class UniversalDownloader:
@@ -86,13 +89,13 @@ class UniversalDownloader:
         total_downloads = self.database.get_total_downloads()
         device_name = self.env_info.display_name if self.env_info else "No detectado"
 
-        banner = f"""
-[bold cyan]{APP_NAME}[/bold cyan]
-[green]Versión {VERSION}[/green]
-[dim]Usuario: {self.username} | Dispositivo: {device_name}[/dim]
-[dim]Total de descargas: {total_downloads}[/dim]
-        """
-        self.console.print(Panel(banner, box=box.DOUBLE_EDGE, expand=False))
+        self.console.print(Panel(
+            f"Hola, [bold]{self.username}[/bold] · {device_name} · {total_downloads} descargas",
+            title=f"[bold cyan]{APP_NAME}[/bold cyan] [dim]v{VERSION}[/dim]",
+            title_align="left",
+            box=box.ROUNDED,
+            expand=False,
+        ))
 
     def detect_environment(self):
         """Detectar automáticamente el entorno de ejecución."""
@@ -112,7 +115,7 @@ class UniversalDownloader:
                 self.console.print("[dim]2. Acepta los permisos cuando se soliciten[/dim]")
                 self.console.print("[dim]3. Reinicia la aplicación[/dim]")
 
-                if not Confirm.ask("\n¿Deseas continuar sin permisos de almacenamiento?", default=True):
+                if not ConfirmPrompt.ask("\n¿Deseas continuar sin permisos de almacenamiento?", default=True):
                     sys.exit(0)
 
         # Configurar ruta base
@@ -140,45 +143,47 @@ class UniversalDownloader:
         self.console.print(f"\n[green]✓[/green] Entorno configurado: [bold]{self.env_info.display_name}[/bold]")
         self.console.print(f"[dim]Ruta base: {self.base_path}[/dim]")
 
-    def show_main_menu(self):
-        """Mostrar menú principal."""
-        self.console.print("\n[bold]═══ MENÚ PRINCIPAL ═══[/bold]\n")
+    def show_main_menu(self) -> str:
+        """Muestra el menú principal y devuelve la opción elegida.
 
-        table = Table(box=box.ROUNDED, show_header=False)
-        table.add_column("Opción", style="cyan", justify="center", width=8)
-        table.add_column("Acción", style="white")
-
-        table.add_row("1", "📥 Descargar contenido")
-        table.add_row("2", "📋 Consultar descargas")
-        table.add_row("3", "📤 Exportar historial")
-        table.add_row("4", "📊 Resumen reciente")
-        table.add_row("5", "🗑️  Limpiar errores")
-
-        # Solo mostrar opción de organizar si es móvil
+        Los números son fijos en todos los dispositivos: "Organizar archivos" (3)
+        solo aparece en el móvil, pero no desplaza a las demás opciones.
+        """
+        options = [
+            MenuOption("1", "📥 Descargar", "Video, música, playlist o lista de enlaces (.txt)"),
+            MenuOption("2", "📋 Mis descargas", "Ver, buscar, resumen y exportar el historial"),
+        ]
         if self.env_info and self.env_info.is_mobile:
-            table.add_row("6", "📁 Organizar archivos")
-            table.add_row("7", "👤 Cambiar usuario")
-            table.add_row("8", "⚙️  Configuración")
-            table.add_row("0", "🚪 Salir")
-        else:
-            table.add_row("6", "👤 Cambiar usuario")
-            table.add_row("7", "⚙️  Configuración")
-            table.add_row("0", "🚪 Salir")
+            options.append(MenuOption("3", "📁 Organizar archivos", "Mover a Descargas, Música o Videos"))
+        options.append(MenuOption("4", "⚙️  Ajustes", "Usuario, cookies y comprobar el programa"))
+        show_header(self.console, HOME)
+        return ask_menu(self.console, options, default="1", back_label="🚪 Salir")
 
-        self.console.print(table)
+    def download_menu(self) -> Optional[str]:
+        """Pantalla de descarga.
 
-    def download_menu(self):
-        """Menú de descarga."""
-        self.console.print("\n[bold cyan]═══ DESCARGAR CONTENIDO ═══[/bold cyan]\n")
+        Returns:
+            ``BACK_KEY`` si el usuario regresó sin hacer nada; None en otro caso.
+        """
+        self.console.clear()
+        show_header(self.console, HOME, "Descargar")
+        self.console.print("Copia el enlace del video o canción en tu navegador y pégalo aquí.")
+        self.console.print(
+            "[dim]Pegar: clic derecho o Ctrl+Shift+V (en el móvil, mantén pulsado). "
+            "Para varios enlaces a la vez, escribe la ruta de un archivo .txt con uno por línea.\n"
+            "Deja vacío y pulsa Enter para regresar.[/dim]"
+        )
 
-        raw_url = Prompt.ask("Ingrese la URL del contenido (o la ruta a un .txt con varias URLs)")
+        raw_url = Prompt.ask("\n[bold]Enlace[/bold]", default="", show_default=False)
+        if not raw_url.strip():
+            return BACK_KEY
         if looks_like_batch_file(raw_url):
             self._download_batch(raw_url)
             return
         url = normalize_url(raw_url)
 
         if not url:
-            self.console.print("[yellow]⚠ URL no válida. Debe ser un enlace http(s), p. ej. https://youtu.be/...[/yellow]")
+            self.console.print("[yellow]⚠ Eso no parece un enlace. Debe empezar por https://, p. ej. https://youtu.be/...[/yellow]")
             return
 
         # Detectar plataforma
@@ -188,7 +193,7 @@ class UniversalDownloader:
             self.console.print(f"[green]✓[/green] {platform_info.message}")
 
             if platform_info.platform == Platform.YOUTUBE and extract_playlist_id(url):
-                if not has_video_reference(url) or Confirm.ask(
+                if not has_video_reference(url) or ConfirmPrompt.ask(
                     "\nEste enlace pertenece a una lista de reproducción. "
                     "¿Descargar la lista completa? (No = solo este video)",
                     default=False,
@@ -248,36 +253,18 @@ class UniversalDownloader:
         Returns:
             (calidad, opción elegida, formato de audio) o None si se cancela.
         """
-        # Seleccionar calidad
-        self.console.print("\n[bold]Seleccione calidad:[/bold]")
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Calidad", style="white")
+        self.console.print("\n[bold]¿Qué quieres guardar?[/bold]")
+        key = ask_menu(self.console, [
+            MenuOption("1", "🎬 Video 720p (recomendado)", "Buena calidad y ocupa poco espacio"),
+            MenuOption("2", "🎬 Video en máxima calidad", "La mejor imagen posible; el archivo es más grande"),
+            MenuOption("3", "🎵 Solo audio", "Para música o podcasts"),
+        ])
+        if key == BACK_KEY:
+            return None
 
-        table.add_row("1", "Máxima disponible (Video)")
-        table.add_row("2", "Recomendada 720p (Video)")
-        table.add_row("3", "Convertir a audio")
-        table.add_row("4", "Regresar")
-
-        self.console.print(table)
-
-        choice = IntPrompt.ask(
-            "\nSeleccione una opción",
-            choices=["1", "2", "3", "4"],
-            default="2"
-        )
-
-        if choice == 4:
-            return
-
-        # Mapear elección a calidad
-        quality_map = {
-            1: Quality.MAXIMUM,
-            2: Quality.RECOMMENDED,
-            3: Quality.AUDIO
-        }
-
-        quality = quality_map.get(choice, Quality.RECOMMENDED)
+        # Las opciones de audio se identifican con choice == 3 en los flujos de descarga.
+        choice = int(key)
+        quality = {1: Quality.RECOMMENDED, 2: Quality.MAXIMUM, 3: Quality.AUDIO}[choice]
 
         # Si es audio, preguntar formato
         audio_format = None
@@ -296,7 +283,7 @@ class UniversalDownloader:
         info = self.playlist_downloader.fetch_info(url)
         if info is None:
             self.console.print("[red]✗ No se pudo obtener la playlist (¿es privada o no existe?)[/red]")
-            self.console.print("[dim]Si es privada, configura cookies en: Configuración > Gestionar cookies[/dim]")
+            self.console.print("[dim]Si es privada, configura cookies en: Ajustes > Cookies[/dim]")
             return
 
         available = len(info.downloadable)
@@ -316,7 +303,7 @@ class UniversalDownloader:
 
         output_dir = self.playlist_downloader.output_dir_for(info, self.base_path)
         self.console.print(f"\n[dim]Destino: {output_dir}[/dim]")
-        if not Confirm.ask(f"¿Descargar {available} videos?", default=True):
+        if not ConfirmPrompt.ask(f"¿Descargar {available} videos?", default=True):
             self.console.print("[dim]Operación cancelada[/dim]")
             return
 
@@ -333,7 +320,7 @@ class UniversalDownloader:
         self._show_playlist_summary(summary)
 
         if summary.failed and not summary.interrupted:
-            if Confirm.ask(f"\n¿Reintentar los {len(summary.failed)} videos fallidos?", default=False):
+            if ConfirmPrompt.ask(f"\n¿Reintentar los {len(summary.failed)} videos fallidos?", default=False):
                 retry = self.playlist_downloader.download_entries(
                     [o.entry for o in summary.failed], quality, output_dir,
                     download_thumbnail=(choice == 3), on_success=on_success, total=len(info.entries),
@@ -378,7 +365,7 @@ class UniversalDownloader:
         quality, choice, audio_format = selection
 
         self.console.print(f"\n[dim]Destino: {self.base_path}[/dim]")
-        if not Confirm.ask(f"¿Descargar {len(batch.items)} URLs?", default=True):
+        if not ConfirmPrompt.ask(f"¿Descargar {len(batch.items)} URLs?", default=True):
             self.console.print("[dim]Operación cancelada[/dim]")
             return
 
@@ -395,7 +382,7 @@ class UniversalDownloader:
         self._show_playlist_summary(summary, heading="RESUMEN DEL LOTE")
 
         if summary.failed and not summary.interrupted:
-            if Confirm.ask(f"\n¿Reintentar las {len(summary.failed)} URLs fallidas?", default=False):
+            if ConfirmPrompt.ask(f"\n¿Reintentar las {len(summary.failed)} URLs fallidas?", default=False):
                 retry = self.batch_downloader.download_items(
                     [o.entry for o in summary.failed], quality, self.base_path,
                     download_thumbnail=(choice == 3), on_success=on_success, total=len(batch.items),
@@ -431,28 +418,14 @@ class UniversalDownloader:
             self.console.print("[yellow]⚠ Organizar archivos requiere permisos de almacenamiento. Ejecuta: termux-setup-storage[/yellow]")
             return
 
-        self.console.print("\n[cyan]¿Deseas mover el archivo a una carpeta específica?[/cyan]")
+        self.console.print("\n[bold]¿Mover el archivo a otra carpeta del teléfono?[/bold]")
+        choice_str = ask_menu(self.console, [
+            MenuOption("1", "📁 Descargas", str(self.env_info.downloads_path)),
+            MenuOption("2", "🎵 Música", str(self.env_info.music_path)),
+            MenuOption("3", "🎬 Videos", str(self.env_info.videos_path)),
+        ], default=BACK_KEY, back_label="❌ No mover")
 
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Carpeta", style="white")
-
-        table.add_row("1", f"📁 Descargas ({self.env_info.downloads_path})")
-        table.add_row("2", f"🎵 Música ({self.env_info.music_path})")
-        table.add_row("3", f"🎬 Videos ({self.env_info.videos_path})")
-        table.add_row("4", "❌ No mover")
-
-        self.console.print(table)
-
-        choice = IntPrompt.ask(
-            "\nSeleccione una opción",
-            choices=["1", "2", "3", "4"],
-            default="4"
-        )
-        # Convertir a string para usar como clave del diccionario
-        choice_str = str(choice)
-
-        if choice_str == "4":
+        if choice_str == BACK_KEY:
             return
 
         dest_map = {
@@ -461,7 +434,7 @@ class UniversalDownloader:
             "3": DestinationFolder.VIDEOS
         }
 
-        destination = dest_map[choice_str]  # Usar choice_str en lugar de choice
+        destination = dest_map[choice_str]
 
         # La ruta base para organizer es /storage/emulated/0
         storage_base = Path("/storage/emulated/0")
@@ -476,30 +449,14 @@ class UniversalDownloader:
 
     def _select_audio_format(self) -> Optional[AudioFormat]:
         """Seleccionar formato de audio."""
-        self.console.print("\n[bold]Seleccione formato de audio:[/bold]")
-
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Formato", style="white")
-
+        self.console.print("\n[bold]¿En qué formato? [dim](si no sabes, elige MP3)[/dim][/bold]")
         formats = list(AudioFormat)
-        for i, fmt in enumerate(formats, 1):
-            table.add_row(str(i), fmt.description)
-
-        table.add_row(str(len(formats) + 1), "Regresar")
-
-        self.console.print(table)
-
-        choice = IntPrompt.ask(
-            "\nSeleccione una opción",
-            choices=[str(i) for i in range(1, len(formats) + 2)],
-            default="1"
-        )
-
-        if choice == len(formats) + 1:
+        key = ask_menu(self.console, [
+            MenuOption(str(i), fmt.description) for i, fmt in enumerate(formats, 1)
+        ])
+        if key == BACK_KEY:
             return None
-
-        return formats[choice - 1]
+        return formats[int(key) - 1]
 
     def _process_audio_with_metadata(self, result, target_format: AudioFormat):
         """Procesar audio: convertir formato e incrustar metadatos."""
@@ -553,36 +510,33 @@ class UniversalDownloader:
         else:
             self.console.print("[yellow]⚠ No se pudieron incrustar metadatos[/yellow]")
 
-    def view_downloads(self):
-        """Ver historial de descargas."""
-        self.console.print("\n[bold cyan]═══ CONSULTAR DESCARGAS ═══[/bold cyan]\n")
-
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Acción", style="white")
-
-        table.add_row("1", "Ver últimas 20 descargas")
-        table.add_row("2", "Buscar por plataforma")
-        table.add_row("3", "Buscar por fecha")
-        table.add_row("4", "Buscar por nombre")
-        table.add_row("5", "Regresar")
-
-        self.console.print(table)
-
-        choice = IntPrompt.ask(
-            "\nSeleccione una opción",
-            choices=["1", "2", "3", "4", "5"],
-            default="1"
-        )
-
-        if choice == 1:
-            self._show_recent_downloads()
-        elif choice == 2:
-            self._search_by_platform()
-        elif choice == 3:
-            self._search_by_date()
-        elif choice == 4:
-            self._search_by_name()
+    def history_menu(self):
+        """Submenú "Mis descargas": consultar, resumir, exportar y limpiar el historial."""
+        actions = {
+            "1": self._show_recent_downloads,
+            "2": self._search_by_name,
+            "3": self._search_by_platform,
+            "4": self._search_by_date,
+            "5": self.recent_summary,
+            "6": self.export_history,
+            "7": self.cleanup_failed_downloads,
+        }
+        while True:
+            self.console.clear()
+            show_header(self.console, HOME, "Mis descargas")
+            key = ask_menu(self.console, [
+                MenuOption("1", "🕘 Últimas descargas", "Las 20 más recientes"),
+                MenuOption("2", "🔎 Buscar por nombre", "Escribe parte del título"),
+                MenuOption("3", "🌐 Buscar por plataforma", "YouTube, Facebook, Instagram o TikTok"),
+                MenuOption("4", "📅 Buscar por fecha", "Entre dos fechas"),
+                MenuOption("5", "📊 Resumen", "Cuántas descargas tienes y de dónde"),
+                MenuOption("6", "📤 Exportar historial", "Guardar la lista en un archivo"),
+                MenuOption("7", "🧹 Borrar descargas fallidas", "Quita del historial las que dieron error"),
+            ])
+            if key == BACK_KEY:
+                return
+            actions[key]()
+            pause(self.console)
 
     def _show_recent_downloads(self, limit: int = 20):
         """Mostrar descargas recientes."""
@@ -596,19 +550,13 @@ class UniversalDownloader:
 
     def _search_by_platform(self):
         """Buscar descargas por plataforma."""
-        self.console.print("\n[bold]Plataformas disponibles:[/bold]")
-        platforms = ["YouTube", "Facebook", "Instagram", "TikTok"]
+        self.console.print("\n[bold]¿De qué plataforma?[/bold]")
+        platforms = PlatformDetector.get_supported_platforms()
+        key = ask_menu(self.console, [MenuOption(str(i), name) for i, name in enumerate(platforms, 1)])
+        if key == BACK_KEY:
+            return
 
-        for i, platform in enumerate(platforms, 1):
-            self.console.print(f"  {i}. {platform}")
-
-        choice = IntPrompt.ask(
-            "\nSeleccione una plataforma",
-            choices=[str(i) for i in range(1, len(platforms) + 1)],
-            default="1"
-        )
-
-        platform = platforms[choice - 1]
+        platform = platforms[int(key) - 1]
         records = self.database.search_downloads(platform=platform)
 
         if not records:
@@ -619,9 +567,9 @@ class UniversalDownloader:
 
     def _search_by_date(self):
         """Buscar descargas por fecha."""
-        self.console.print("\n[bold]Búsqueda por fecha:[/bold]")
-        date_from = self._ask_valid_date("Desde (YYYY-MM-DD)")
-        date_to = self._ask_valid_date("Hasta (YYYY-MM-DD)")
+        self.console.print("\n[bold]Búsqueda por fecha[/bold] [dim](formato año-mes-día, p. ej. 2026-03-15; vacío = sin límite)[/dim]")
+        date_from = self._ask_valid_date("Desde")
+        date_to = self._ask_valid_date("Hasta")
 
         records = self.database.search_downloads(
             date_from=date_from,
@@ -648,7 +596,7 @@ class UniversalDownloader:
 
     def _search_by_name(self):
         """Buscar descargas por nombre."""
-        title = Prompt.ask("\nIngrese texto a buscar en el título")
+        title = Prompt.ask("\n[bold]Escribe parte del título[/bold] [dim](vacío para regresar)[/dim]", default="", show_default=False)
 
         if not title:
             return
@@ -698,7 +646,7 @@ class UniversalDownloader:
 
     def export_history(self):
         """Exportar historial de descargas."""
-        self.console.print("\n[bold cyan]═══ EXPORTAR HISTORIAL ═══[/bold cyan]\n")
+        show_header(self.console, HOME, "Mis descargas", "Exportar")
 
         records = self.database.get_recent_downloads(1000)
 
@@ -708,25 +656,14 @@ class UniversalDownloader:
 
         self.console.print(f"[dim]Total de descargas: {len(records)}[/dim]\n")
 
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Formato", style="white")
-
-        table.add_row("1", "TXT (Texto plano)")
-        table.add_row("2", "Markdown (MD)")
-        table.add_row("3", "JSON (Datos estructurados)")
-        table.add_row("4", "Regresar")
-
-        self.console.print(table)
-
-        choice = IntPrompt.ask(
-            "\nSeleccione un formato",
-            choices=["1", "2", "3", "4"],
-            default="1"
-        )
-
-        if choice == 4:
+        key = ask_menu(self.console, [
+            MenuOption("1", "📄 Texto (TXT)", "Se abre con cualquier editor o el Bloc de notas"),
+            MenuOption("2", "📝 Markdown (MD)", "Texto con títulos y listas"),
+            MenuOption("3", "🧩 JSON", "Para usar los datos en otros programas"),
+        ])
+        if key == BACK_KEY:
             return
+        choice = int(key)
 
         # Crear directorio de exportación
         export_dir = self.base_path / "exports"
@@ -758,33 +695,26 @@ class UniversalDownloader:
 
         if not self.env_info.has_storage_permission:
             self.console.print("[yellow]⚠ Organizar archivos requiere permisos de almacenamiento. Ejecuta: termux-setup-storage[/yellow]")
+            pause(self.console)
             return
 
-        self.console.print("\n[bold cyan]═══ ORGANIZAR ARCHIVOS ═══[/bold cyan]\n")
-
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Acción", style="white")
-
-        table.add_row("1", "Listar archivos descargados")
-        table.add_row("2", "Organizar automáticamente (por tipo)")
-        table.add_row("3", "Mover archivo específico")
-        table.add_row("4", "Regresar")
-
-        self.console.print(table)
-
-        choice = IntPrompt.ask(
-            "\nSeleccione una opción",
-            choices=["1", "2", "3", "4"],
-            default="1"
-        )
-
-        if choice == 1:
-            self._list_downloaded_files()
-        elif choice == 2:
-            self._auto_organize_files()
-        elif choice == 3:
-            self._move_specific_file()
+        actions = {
+            "1": self._list_downloaded_files,
+            "2": self._auto_organize_files,
+            "3": self._move_specific_file,
+        }
+        while True:
+            self.console.clear()
+            show_header(self.console, HOME, "Organizar archivos")
+            key = ask_menu(self.console, [
+                MenuOption("1", "📄 Ver archivos descargados", f"Los {MAX_LISTED_FILES} más recientes"),
+                MenuOption("2", "✨ Ordenar todo automáticamente", "Música a Música y videos a Videos"),
+                MenuOption("3", "📦 Mover un archivo", "Eliges el archivo y la carpeta"),
+            ])
+            if key == BACK_KEY:
+                return
+            actions[key]()
+            pause(self.console)
 
     def _list_downloaded_files(self):
         """Listar archivos descargados."""
@@ -802,7 +732,7 @@ class UniversalDownloader:
         table.add_column("Tamaño", style="green", justify="right")
         table.add_column("Fecha", style="yellow")
 
-        for i, file_path in enumerate(files[:20], 1):
+        for i, file_path in enumerate(files[:MAX_LISTED_FILES], 1):
             size_mb = file_path.stat().st_size / (1024 * 1024)
             date = datetime.fromtimestamp(file_path.stat().st_mtime).strftime('%Y-%m-%d')
             name = file_path.name[:50] + "..." if len(file_path.name) > 50 else file_path.name
@@ -818,7 +748,7 @@ class UniversalDownloader:
 
     def _auto_organize_files(self):
         """Organizar archivos automáticamente."""
-        if not Confirm.ask("\n¿Organizar todos los archivos automáticamente?", default=False):
+        if not ConfirmPrompt.ask("\n¿Organizar todos los archivos automáticamente?", default=False):
             return
 
         self.console.print("\n[cyan]Organizando archivos...[/cyan]")
@@ -841,22 +771,18 @@ class UniversalDownloader:
             self.console.print("[yellow]No hay archivos para mover[/yellow]")
             return
 
-        self.console.print("\n[bold]Archivos disponibles:[/bold]\n")
+        self.console.print("\n[bold]¿Qué archivo quieres mover?[/bold]")
+        shown = files[:MAX_LISTED_FILES]
+        key = ask_menu(self.console, [MenuOption(str(i), f.name) for i, f in enumerate(shown, 1)])
+        if key == BACK_KEY:
+            return
 
-        for i, file_path in enumerate(files[:20], 1):
-            self.console.print(f"  {i}. {file_path.name}")
-
-        choice = IntPrompt.ask(
-            "\nSeleccione un archivo",
-            choices=[str(i) for i in range(1, min(len(files), 20) + 1)]
-        )
-
-        file_path = files[choice - 1]
+        file_path = shown[int(key) - 1]
         self._ask_organize_file(file_path)
 
     def recent_summary(self):
         """Mostrar resumen reciente."""
-        self.console.print("\n[bold cyan]═══ RESUMEN RECIENTE ═══[/bold cyan]\n")
+        show_header(self.console, HOME, "Mis descargas", "Resumen")
 
         total = self.database.get_total_downloads()
         by_platform = self.database.get_downloads_by_platform()
@@ -884,152 +810,116 @@ class UniversalDownloader:
 
     def change_user(self):
         """Cambiar usuario."""
-        self.console.print("\n[bold cyan]═══ CAMBIAR USUARIO ═══[/bold cyan]\n")
-        new_username = normalize_username(Prompt.ask("Ingrese el nuevo nombre de usuario"))
+        show_header(self.console, HOME, "Ajustes", "Cambiar usuario")
+        new_username = normalize_username(Prompt.ask("\n[bold]Nuevo nombre de usuario[/bold]", default=self.username))
         if new_username:
             self.username = new_username
             self.console.print(f"[green]✓[/green] Usuario cambiado a: [bold]{self.username}[/bold]")
         else:
             self.console.print("[yellow]⚠ Nombre no válido (máx. 32 caracteres, sin / \\ ni saltos de línea)[/yellow]")
 
-    def settings(self):
-        """Configuración."""
+    def settings_menu(self):
+        """Submenú "Ajustes": usuario, cookies y comprobación del programa."""
+        actions = {
+            "1": self.change_user,
+            "2": self._cookies_menu,
+            "3": self._show_system_check,
+        }
         while True:
-            self.console.print("\n[bold cyan]═══ CONFIGURACIÓN ═══[/bold cyan]\n")
+            self.console.clear()
+            show_header(self.console, HOME, "Ajustes")
+            key = ask_menu(self.console, [
+                MenuOption("1", "👤 Cambiar usuario", f"Ahora: {self.username}"),
+                MenuOption("2", "🍪 Cookies (contenido privado)", "Para videos privados o con restricción de edad"),
+                MenuOption("3", "🩺 Comprobar el programa", "FFmpeg, yt-dlp, carpetas y base de datos"),
+            ])
+            if key == BACK_KEY:
+                return
+            actions[key]()
+            pause(self.console)
 
-            # Información del entorno
-            self.console.print("[bold]Entorno:[/bold]")
-            EnvironmentDetector.show_info(self.env_info, self.console)
-            self.console.print()
+    def _show_system_check(self):
+        """Muestra entorno, dependencias, cookies y base de datos."""
+        show_header(self.console, HOME, "Ajustes", "Comprobar el programa")
+        # Información del entorno
+        self.console.print("[bold]Entorno:[/bold]")
+        EnvironmentDetector.show_info(self.env_info, self.console)
+        self.console.print()
 
-            # Dependencias
-            self.console.print("[bold]Dependencias:[/bold]")
-            DependencyChecker.show_status(self.console)
+        # Dependencias
+        self.console.print("[bold]Dependencias:[/bold]")
+        DependencyChecker.show_status(self.console)
 
-            try:
-                import mutagen
-                self.console.print("[green]✓[/green] [bold]mutagen[/bold]")
-                self.console.print(f"  [dim]Versión: {mutagen.version_string}[/dim]")
-            except ImportError:
-                self.console.print("[red]✗[/red] [bold]mutagen[/bold]")
-                self.console.print("  [red]No está instalado[/red]")
+        try:
+            import mutagen
+            self.console.print("[green]✓[/green] [bold]mutagen[/bold]")
+            self.console.print(f"  [dim]Versión: {mutagen.version_string}[/dim]")
+        except ImportError:
+            self.console.print("[red]✗[/red] [bold]mutagen[/bold]")
+            self.console.print("  [red]No está instalado[/red]")
 
-            # Cookies
-            self.console.print()
-            self.cookie_manager.show_status()
+        # Cookies
+        self.console.print()
+        self.cookie_manager.show_status()
 
-            # Base de datos
-            self.console.print("\n[bold]Base de datos:[/bold]")
-            self.console.print(f"  [dim]Ubicación: {self.database.db_path}[/dim]")
-            self.console.print(f"  [dim]Total de registros: {self.database.get_total_downloads()}[/dim]")
+        # Base de datos
+        self.console.print("\n[bold]Base de datos:[/bold]")
+        self.console.print(f"  [dim]Ubicación: {self.database.db_path}[/dim]")
+        self.console.print(f"  [dim]Total de registros: {self.database.get_total_downloads()}[/dim]")
 
-            # Instrucciones específicas para Termux
-            if self.env_info and self.env_info.env_type == EnvironmentType.TERMUX:
-                self.console.print("\n[bold cyan]Termux - Comandos útiles:[/bold cyan]")
-                self.console.print("  [dim]• Mantener despierto: termux-wake-lock[/dim]")
-                self.console.print("  [dim]• Configurar almacenamiento: termux-setup-storage[/dim]")
-                self.console.print("  [dim]• Instalar FFmpeg: pkg install ffmpeg[/dim]")
-                self.console.print("  [dim]• Instalar Python: pkg install python[/dim]")
-
-            self.console.print("\n[bold]Opciones:[/bold]")
-            table = Table(box=box.SIMPLE)
-            table.add_column("Opción", style="cyan", justify="center")
-            table.add_column("Acción", style="white")
-
-            table.add_row("1", "🍪 Gestionar cookies")
-            table.add_row("2", "Regresar")
-
-            self.console.print(table)
-
-            choice = Prompt.ask(
-                "\nSeleccione una opción",
-                choices=["1", "2"],
-                default="2"
-            )
-
-            if choice == "1":
-                self._cookies_menu()
-            else:
-                break
+        # Instrucciones específicas para Termux
+        if self.env_info and self.env_info.env_type == EnvironmentType.TERMUX:
+            self.console.print("\n[bold cyan]Termux - Comandos útiles:[/bold cyan]")
+            self.console.print("  [dim]• Mantener despierto: termux-wake-lock[/dim]")
+            self.console.print("  [dim]• Configurar almacenamiento: termux-setup-storage[/dim]")
+            self.console.print("  [dim]• Instalar FFmpeg: pkg install ffmpeg[/dim]")
+            self.console.print("  [dim]• Instalar Python: pkg install python[/dim]")
 
     def _cookies_menu(self):
         """Submenú de gestión de cookies para contenido privado."""
-        self.console.print("\n[bold cyan]═══ GESTIONAR COOKIES ═══[/bold cyan]")
-        self.console.print("[dim]Las cookies permiten descargar contenido privado/restringido[/dim]")
+        show_header(self.console, HOME, "Ajustes", "Cookies")
+        self.console.print("[dim]Las cookies son tu sesión iniciada en la web: permiten descargar contenido privado o restringido.[/dim]")
         self.console.print(f"[dim]Carpeta: {self.cookie_manager.cookies_dir}[/dim]\n")
 
         self.cookie_manager.show_status()
 
-        self.console.print("\n[bold]Opciones:[/bold]")
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Acción", style="white")
-
-        table.add_row("1", "📂 Cargar cookies para una plataforma")
-
         has_browsers = self.env_info and not self.env_info.is_mobile and self.env_info.available_browsers
-        next_option = 2
-
+        options = [MenuOption("1", "📂 Cargar archivo de cookies", "Un cookies.txt exportado con una extensión del navegador")]
         if has_browsers:
-            table.add_row("2", "🌐 Extraer cookies del navegador")
-            next_option = 3
-
-        table.add_row(str(next_option), "🧪 Probar cookies de una plataforma")
-        table.add_row(str(next_option + 1), "🗑️  Eliminar cookies de una plataforma")
-        table.add_row(str(next_option + 2), "🗑️  Eliminar todas las cookies")
-        table.add_row(str(next_option + 3), "Regresar")
-
-        self.console.print(table)
-
-        max_option = next_option + 3
-        choices = [str(i) for i in range(1, max_option + 1)]
-
-        choice = Prompt.ask(
-            "\nSeleccione una opción",
-            choices=choices,
-            default=str(max_option)
-        )
+            options.append(MenuOption("2", "🌐 Tomar cookies del navegador", "Automático: usa tu sesión de Chrome, Firefox, etc."))
+        options += [
+            MenuOption("3", "🧪 Probar cookies", "Comprueba si siguen funcionando"),
+            MenuOption("4", "🗑️  Eliminar cookies de una plataforma"),
+            MenuOption("5", "🗑️  Eliminar todas las cookies"),
+        ]
+        choice = ask_menu(self.console, options, default=BACK_KEY)
 
         if choice == "1":
             self._configure_cookie_file()
-        elif choice == "2" and has_browsers:
+        elif choice == "2":
             self._configure_browser_cookies()
-        elif choice == str(next_option):
+        elif choice == "3":
             self._test_cookies()
-        elif choice == str(next_option + 1):
+        elif choice == "4":
             self._clear_platform_cookies()
-        elif choice == str(next_option + 2):
-            if Confirm.ask("\n¿Eliminar todas las cookies?", default=False):
+        elif choice == "5":
+            if ConfirmPrompt.ask("\n¿Eliminar todas las cookies?", default=False):
                 self.cookie_manager.clear()
 
     def _select_platform(self, prompt_text: str = "Selecciona la plataforma") -> Optional[str]:
         """Seleccionar plataforma de la lista."""
         self.console.print(f"\n[bold]{prompt_text}:[/bold]")
-
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Plataforma", style="white")
-        table.add_column("Estado", style="dim")
-
         platforms = CookieManager.PLATFORMS
-        for i, platform in enumerate(platforms, 1):
-            status = "[green]✓[/green]" if self.cookie_manager.has_cookies(platform) else "[dim]○[/dim]"
-            table.add_row(str(i), platform.capitalize(), status)
-
-        table.add_row(str(len(platforms) + 1), "Regresar")
-        self.console.print(table)
-
-        choices = [str(i) for i in range(1, len(platforms) + 2)]
-        choice = Prompt.ask(
-            "\nSeleccione",
-            choices=choices,
-            default=str(len(platforms) + 1)
-        )
-
-        if choice == str(len(platforms) + 1):
+        key = ask_menu(self.console, [
+            MenuOption(
+                str(i), platform.capitalize(),
+                "✓ con cookies" if self.cookie_manager.has_cookies(platform) else "sin cookies",
+            )
+            for i, platform in enumerate(platforms, 1)
+        ])
+        if key == BACK_KEY:
             return None
-
-        return platforms[int(choice) - 1]
+        return platforms[int(key) - 1]
 
     def _configure_cookie_file(self):
         """Configurar cookies desde archivo cookies.txt para una plataforma."""
@@ -1071,30 +961,13 @@ class UniversalDownloader:
         self.console.print(f"\n[bold]Selecciona el navegador para extraer cookies de [cyan]{platform.capitalize()}[/cyan]:[/bold]")
 
         browsers = self.env_info.available_browsers
-        table = Table(box=box.SIMPLE)
-        table.add_column("Opción", style="cyan", justify="center")
-        table.add_column("Navegador", style="white")
-
-        browser_map = {}
-        for i, browser_name in enumerate(browsers, 1):
-            table.add_row(str(i), browser_name.capitalize())
-            browser_map[str(i)] = browser_name
-
-        table.add_row(str(len(browsers) + 1), "Regresar")
-
-        self.console.print(table)
-
-        choices = [str(i) for i in range(1, len(browsers) + 2)]
-        choice = Prompt.ask(
-            "\nSeleccione un navegador",
-            choices=choices,
-            default="1"
-        )
-
-        if choice == str(len(browsers) + 1):
+        key = ask_menu(self.console, [
+            MenuOption(str(i), name.capitalize()) for i, name in enumerate(browsers, 1)
+        ])
+        if key == BACK_KEY:
             return
 
-        browser_name = browser_map[choice]
+        browser_name = browsers[int(key) - 1]
 
         try:
             browser_enum = Browser(browser_name)
@@ -1132,7 +1005,7 @@ class UniversalDownloader:
             self.console.print(f"\n[yellow]⚠ No hay cookies configuradas para {platform}[/yellow]")
             return
 
-        if not Confirm.ask(f"\n¿Eliminar las cookies de [bold]{platform}[/bold]?", default=False):
+        if not ConfirmPrompt.ask(f"\n¿Eliminar las cookies de [bold]{platform}[/bold]?", default=False):
             self.console.print("[dim]Operación cancelada[/dim]")
             return
 
@@ -1140,7 +1013,7 @@ class UniversalDownloader:
 
     def cleanup_failed_downloads(self):
         """Limpiar descargas fallidas del historial."""
-        self.console.print("\n[bold cyan]═══ LIMPIAR ERRORES ═══[/bold cyan]\n")
+        show_header(self.console, HOME, "Mis descargas", "Borrar descargas fallidas")
 
         failed = self.database.get_failed_downloads()
 
@@ -1174,7 +1047,7 @@ class UniversalDownloader:
 
         self.console.print(table)
 
-        if Confirm.ask(f"\n¿Eliminar [bold]{len(failed)}[/bold] registros con errores?", default=True):
+        if ConfirmPrompt.ask(f"\n¿Eliminar [bold]{len(failed)}[/bold] registros con errores?", default=True):
             deleted = self.database.delete_failed_downloads()
             self.console.print(f"\n[green]✓[/green] {deleted} registros eliminados del historial")
         else:
@@ -1186,51 +1059,24 @@ class UniversalDownloader:
         self.detect_environment()
 
         # Bucle principal
+        pause(self.console)
         while self.running:
+            self.console.clear()
             self.show_banner()
-            self.show_main_menu()
-
-            # Determinar opciones válidas según el entorno
-            if self.env_info and self.env_info.is_mobile:
-                valid_choices = ["0", "1", "2", "3", "4", "5", "6", "7", "8"]
-            else:
-                valid_choices = ["0", "1", "2", "3", "4", "5", "6", "7"]
-
-            choice = Prompt.ask(
-                "\nSeleccione una opción",
-                choices=valid_choices,
-                default="0"
-            )
+            choice = self.show_main_menu()
 
             if choice == "1":
-                self.download_menu()
+                if self.download_menu() != BACK_KEY:
+                    pause(self.console)
             elif choice == "2":
-                self.view_downloads()
+                self.history_menu()
             elif choice == "3":
-                self.export_history()
+                self.organize_files_menu()
             elif choice == "4":
-                self.recent_summary()
-            elif choice == "5":
-                self.cleanup_failed_downloads()
-            elif choice == "6":
-                if self.env_info and self.env_info.is_mobile:
-                    self.organize_files_menu()
-                else:
-                    self.change_user()
-            elif choice == "7":
-                if self.env_info and self.env_info.is_mobile:
-                    self.change_user()
-                else:
-                    self.settings()
-            elif choice == "8":
-                if self.env_info and self.env_info.is_mobile:
-                    self.settings()
-            elif choice == "0":
+                self.settings_menu()
+            elif choice == BACK_KEY and ConfirmPrompt.ask("\n¿Seguro que quieres salir?", default=True):
                 self.console.print("\n[green]¡Hasta luego![/green]\n")
                 self.running = False
-
-            if self.running:
-                Prompt.ask("\nPresione [bold]Enter[/bold] para continuar")
 
 
 def _configure_logging() -> None:
