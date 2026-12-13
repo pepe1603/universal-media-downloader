@@ -23,12 +23,13 @@ from src.ui.validation import normalize_url
 
 from api.service import ConversionFailed, DownloadFailed, fetch_song
 
+API_VERSION = "1.0.0"
 MAX_CONCURRENT_DOWNLOADS = 2
 _MEDIA_TYPES = {AudioFormat.MP3: "audio/mpeg", AudioFormat.M4A: "audio/mp4"}
 
 
 class DownloadRequest(BaseModel):
-    """Cuerpo de ``POST /download``."""
+    """Cuerpo de ``POST /v1/download``."""
 
     url: str
     format: Literal["mp3", "m4a"] = "mp3"
@@ -67,7 +68,7 @@ def create_app(api_key: str | None = None, data_dir: Path | None = None) -> Fast
     data = data_dir or Path(os.environ.get("UMD_DATA") or Path.home() / "UniversalDownloader")
     slots = threading.BoundedSemaphore(MAX_CONCURRENT_DOWNLOADS)
     key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
-    app = FastAPI(title="UMD — Descargar música")
+    app = FastAPI(title="UMD — Descargar música", version=API_VERSION)
 
     def require_key(sent: str | None = Depends(key_header)) -> None:
         # Starlette decodifica las cabeceras como latin-1; comparar bytes admite cualquier carácter.
@@ -79,12 +80,12 @@ def create_app(api_key: str | None = None, data_dir: Path | None = None) -> Fast
         detail = "Petición no válida: envía «url» y, si quieres, «format» (mp3 o m4a)"
         return JSONResponse({"detail": detail}, status_code=422)
 
-    @app.get("/health", summary="Estado del servicio")
+    @app.get("/v1/health", summary="Estado del servicio")
     def health() -> dict[str, str | bool]:
         """Indica si la API responde y si encuentra FFmpeg."""
         return {"status": "ok", "ffmpeg": shutil.which("ffmpeg") is not None}
 
-    @app.post("/download", summary="Descargar una canción", dependencies=[Depends(require_key)])
+    @app.post("/v1/download", summary="Descargar una canción", dependencies=[Depends(require_key)])
     def download(body: DownloadRequest) -> Response:
         """Devuelve el audio con etiquetas y portada. El servidor no lo conserva."""
         url, platform = _valid_target(body.url)

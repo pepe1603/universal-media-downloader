@@ -24,12 +24,12 @@ uvicorn --factory api.main:create_app --port 8000   # desde la raíz del proyect
 
 ## Uso
 
-- `GET /health` → `{"status": "ok", "ffmpeg": true}` (sin clave)
-- `POST /download` → el archivo
+- `GET /v1/health` → `{"status": "ok", "ffmpeg": true}` (sin clave)
+- `POST /v1/download` → el archivo
 - `GET /docs` → documentación interactiva
 
 ```bash
-curl -OJ http://localhost:8000/download \
+curl -OJ http://localhost:8000/v1/download \
   -H "X-API-Key: $UMD_API_KEY" -H "Content-Type: application/json" \
   -d '{"url": "https://youtu.be/XXXXXXXXXXX", "format": "mp3"}'
 ```
@@ -62,7 +62,7 @@ export default defineNuxtConfig({
 export default defineEventHandler(async (event) => {
   // Protege esta ruta con la sesión de tu app: sin eso, cualquiera que la alcance usa tu clave.
   const { umdApiUrl, umdApiKey } = useRuntimeConfig(event)
-  const res = await fetch(`${umdApiUrl}/download`, {
+  const res = await fetch(`${umdApiUrl}/v1/download`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-API-Key': umdApiKey },
     body: JSON.stringify(await readBody(event)),
