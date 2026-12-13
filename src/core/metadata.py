@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from mutagen import File as MutagenFile
 from mutagen import MutagenError
 from rich.console import Console
 
@@ -32,6 +33,56 @@ class AudioMetadata:
 def single_album(title: str) -> str:
     """Nombre de álbum para una canción suelta: evita juntar todas en «Single»."""
     return f"{title} - Single"
+
+
+def read_metadata(path: Path) -> tuple[AudioMetadata, bool]:
+    """
+    Leer las etiquetas de un archivo de audio.
+
+    Args:
+        path: Ruta del archivo (mp3, m4a, flac, ogg o wav).
+
+    Returns:
+        (metadatos, si ya tiene carátula). El título es el nombre del archivo
+        si no hay etiqueta; el álbum queda vacío si no hay.
+
+    Raises:
+        MutagenError: Si el archivo no se puede leer como audio.
+        ValueError: Si el formato no se reconoce.
+    """
+    audio = MutagenFile(path)
+    if audio is None:
+        raise ValueError(f"Formato no reconocido: {path.name}")
+    tags = audio.tags or {}
+    suffix = path.suffix.lower()
+
+    if suffix in (".mp3", ".wav"):
+        keys = ("TIT2", "TPE1", "TALB", "TDRC", "TCON")
+        has_cover = any(key.startswith("APIC") for key in tags.keys())
+    elif suffix == ".m4a":
+        keys = ("\xa9nam", "\xa9ART", "\xa9alb", "\xa9day", "\xa9gen")
+        has_cover = bool(tags.get("covr"))
+    else:
+        keys = ("title", "artist", "album", "date", "genre")
+        has_cover = bool(getattr(audio, "pictures", None) or tags.get("metadata_block_picture"))
+
+    def first(key: str) -> str:
+        value = tags.get(key)
+        if value is None:
+            return ""
+        # Los marcos ID3 guardan la lista en .text; Vorbis y MP4 ya son listas.
+        values = getattr(value, "text", value)
+        return str(values[0]) if values else ""
+
+    title, artist, album, date, genre = (first(key) for key in keys)
+    metadata = AudioMetadata(
+        title=title or path.stem,
+        artist=artist or "Desconocido",
+        album=album,
+        date=date or None,
+        genre=genre or None,
+    )
+    return metadata, has_cover
 
 
 class MetadataHandler:
@@ -135,6 +186,7 @@ class MetadataHandler:
                         elif metadata.cover_path.suffix.lower() in ['.webp']:
                             mime = "image/webp"
 
+                        tags.delall("APIC")
                         # IMPORTANTE: Usar encoding=0 (Latin-1) para APIC para máxima compatibilidad
                         # El campo desc debe ser Latin-1, no UTF-8
                         tags.add(APIC(
@@ -290,6 +342,7 @@ class MetadataHandler:
                 with open(metadata.cover_path, "rb") as img:
                     picture.data = img.read()
 
+                audio.clear_pictures()
                 audio.add_picture(picture)
 
             audio.save()
@@ -387,6 +440,7 @@ class MetadataHandler:
                 elif suffix == ".webp":
                     mime = "image/webp"
 
+                tags.delall("APIC")
                 tags.add(APIC(
                     encoding=0,  # Latin-1 para máxima compatibilidad
                     mime=mime,

@@ -115,7 +115,9 @@ Cada pantalla muestra opciones numeradas con una breve explicación. Escribe el 
 
 Los números son los mismos en computadora y móvil (en computadora no aparece el 3).
 
-**Mis descargas:** últimas descargas · buscar por nombre, plataforma o fecha · resumen · exportar historial · borrar descargas fallidas.
+**Mis descargas:** últimas descargas · buscar por nombre, plataforma o fecha · resumen · exportar historial · borrar descargas fallidas · completar portadas.
+
+**Completar portadas:** elige la carpeta con tu música. Busca cada carátula en iTunes (**se envían el artista y el título a Apple**), la incrusta y pone como álbum «<título> - Single» a las canciones que estaban en «Single». Apple limita las búsquedas, así que son unas 20 canciones por minuto; si se corta, repite y sigue con las que faltan. Si no encuentra una coincidencia clara, deja el archivo sin portada nueva. Después, re-escanea la biblioteca en tu reproductor.
 
 **Ajustes:** cambiar usuario · cookies (contenido privado) · comprobar el programa (FFmpeg, yt-dlp, carpetas y base de datos).
 

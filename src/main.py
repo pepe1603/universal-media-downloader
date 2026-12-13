@@ -32,6 +32,7 @@ from src.core.batch import (
 )
 from src.core.converter import AudioConverter, AudioFormat
 from src.core.cookies import Browser, CookieManager
+from src.core.covers import SECONDS_BETWEEN_SEARCHES, complete_covers, list_audio_files
 from src.core.dependencies import DependencyChecker
 from src.core.downloader import MediaDownloader, Quality
 from src.core.environment import (
@@ -526,6 +527,7 @@ class UniversalDownloader:
             "5": self.recent_summary,
             "6": self.export_history,
             "7": self.cleanup_failed_downloads,
+            "8": self.complete_library_covers,
         }
         while True:
             self.console.clear()
@@ -538,6 +540,7 @@ class UniversalDownloader:
                 MenuOption("5", "📊 Resumen", "Cuántas descargas tienes y de dónde"),
                 MenuOption("6", "📤 Exportar historial", "Guardar la lista en un archivo"),
                 MenuOption("7", "🧹 Borrar descargas fallidas", "Quita del historial las que dieron error"),
+                MenuOption("8", "🖼  Completar portadas", "Carátulas y álbum para tu música ya descargada"),
             ])
             if key == BACK_KEY:
                 return
@@ -823,6 +826,41 @@ class UniversalDownloader:
             self.console.print(f"[green]✓[/green] Usuario cambiado a: [bold]{self.username}[/bold]")
         else:
             self.console.print("[yellow]⚠ Nombre no válido (máx. 32 caracteres, sin / \\ ni saltos de línea)[/yellow]")
+
+    def complete_library_covers(self):
+        """Buscar e incrustar carátulas en los audios de una carpeta."""
+        show_header(self.console, HOME, "Mis descargas", "Completar portadas")
+        folder = normalize_user_path(Prompt.ask("\n[bold]Carpeta con tu música[/bold]", default=str(self.base_path)))
+        if not folder or not folder.is_dir():
+            self.console.print("[yellow]⚠ Esa carpeta no existe[/yellow]")
+            return
+
+        files = list_audio_files(folder)
+        if not files:
+            self.console.print("[yellow]No hay archivos de audio en esa carpeta[/yellow]")
+            return
+
+        minutes = max(1, round(len(files) * SECONDS_BETWEEN_SEARCHES / 60))
+        self.console.print(
+            f"\n{len(files)} archivos. Se modificarán sus etiquetas y se enviará el artista y el título "
+            f"de cada canción a Apple (iTunes). Tarda hasta unos {minutes} min; Ctrl+C detiene."
+        )
+        if not ConfirmPrompt.ask("¿Continuar?", default=False):
+            return
+        replace = ConfirmPrompt.ask("¿Reemplazar también las portadas que ya existen?", default=False)
+
+        summary = complete_covers(files, self.console, replace=replace)
+
+        if summary.stopped:
+            self.console.print(f"\n[yellow]⚠ Detenido: {summary.stopped}[/yellow]")
+        self.console.print(f"\n[green]✓[/green] {summary.covers} portadas añadidas · {summary.albums} álbumes corregidos")
+        for label, names in (("Sin portada encontrada", summary.not_found), ("Con error", summary.failed)):
+            if names:
+                self.console.print(f"\n[yellow]{label} ({len(names)}):[/yellow]")
+                self.console.print("\n".join(names[:MAX_LISTED_FILES]), markup=False)
+                if len(names) > MAX_LISTED_FILES:
+                    self.console.print(f"… y {len(names) - MAX_LISTED_FILES} más")
+        self.console.print("\n[dim]Re-escanea la biblioteca en tu reproductor para ver los cambios.[/dim]")
 
     def settings_menu(self):
         """Submenú "Ajustes": usuario, cookies y comprobación del programa."""
