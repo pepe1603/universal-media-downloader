@@ -69,8 +69,10 @@ def test_pick_artwork_prefers_own_album_and_plain_version():
 @pytest.mark.parametrize("ext", ["mp3", "m4a", "flac", "ogg"])
 def test_read_metadata_formats(console, tmp_path, ext):
     audio = tmp_path / f"a.{ext}"
+    # El FFmpeg de macOS no trae libvorbis y su .ogg por defecto no es Vorbis.
+    codec = ["-c:a", "vorbis", "-strict", "experimental", "-ac", "2"] if ext == "ogg" else []
     subprocess.run(
-        ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc", "-t", "0.2", str(audio)],
+        ["ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc", "-t", "0.2", *codec, str(audio)],
         check=True, capture_output=True,
     )
     cover = tmp_path / "c.jpg"
