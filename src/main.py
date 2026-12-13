@@ -42,7 +42,7 @@ from src.core.environment import (
 )
 from src.core.exporter import HistoryExporter
 from src.core.file_organizer import DestinationFolder, FileOrganizer
-from src.core.metadata import AudioMetadata, MetadataHandler
+from src.core.metadata import AudioMetadata, MetadataHandler, single_album
 from src.core.playlist import (
     MAX_PLAYLIST_ITEMS,
     PlaylistDownloader,
@@ -491,10 +491,11 @@ class UniversalDownloader:
         # Incrustar metadatos
         self.console.print("[dim]Incrustando metadatos y carátula...[/dim]")
 
+        title = result.title or "Sin título"
         metadata = AudioMetadata(
-            title=result.title or "Sin título",
+            title=title,
             artist=result.artist or "Desconocido",
-            album="Single",
+            album=single_album(title),
             date=result.upload_date,
             cover_path=result.thumbnail_path
         )

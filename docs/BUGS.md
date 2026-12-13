@@ -118,6 +118,13 @@ Lista de problemas detectados en la CLI, separados por entorno (Termux / Termina
 
 ---
 
+### BUG-21 🟡 Todas las canciones quedaban en un mismo álbum «Single»
+- **Archivo:** `src/main.py` (`_process_audio_with_metadata`)
+- **Descripción:** `album="Single"` fijo: los reproductores juntaban las canciones de un artista en un solo álbum con una portada compartida.
+- **Solución aplicada:** el álbum es «<título> - Single» (`single_album`). Los archivos ya descargados se corrigen con «Completar portadas».
+
+---
+
 ## Estado de resolución
 
 | Bug | Entorno | Rama | Estado |
@@ -142,3 +149,4 @@ Lista de problemas detectados en la CLI, separados por entorno (Termux / Termina
 | BUG-18 | Terminal | `develop` | Resuelto |
 | BUG-19 | Terminal | `develop` | Resuelto |
 | BUG-20 | Terminal | `develop` | Resuelto |
+| BUG-21 | Terminal | `develop` | Resuelto |

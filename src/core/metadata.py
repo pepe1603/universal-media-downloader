@@ -29,6 +29,11 @@ class AudioMetadata:
     cover_path: Optional[Path] = None
 
 
+def single_album(title: str) -> str:
+    """Nombre de álbum para una canción suelta: evita juntar todas en «Single»."""
+    return f"{title} - Single"
+
+
 class MetadataHandler:
     """Manejador de metadatos de audio."""
 
