@@ -2,7 +2,7 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-13
 
 ### Added
 - «Mis descargas › Completar portadas»: busca la carátula de cada audio en iTunes (envía artista y título a Apple), la incrusta y separa el álbum «Single» en «<título> - Single» (`src/core/covers.py`).
