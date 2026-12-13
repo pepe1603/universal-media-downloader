@@ -2,6 +2,11 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [Unreleased]
+
+### Added
+- API «Descargar música» (`api/`, rama `api`): recibe un enlace y devuelve una canción en MP3 o M4A sin conservarla (`api/README.md`).
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
