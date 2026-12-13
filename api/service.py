@@ -38,6 +38,7 @@ class ApiDownloader(MediaDownloader):
         """Opciones del núcleo más: un solo elemento, duración máxima y portada JPEG."""
         opts = super()._get_ydl_opts(quality, output_path, platform, download_thumbnail)
         opts["playlistend"] = 1
+        opts["noprogress"] = True  # "quiet" no basta: la barra acaba en el log del servidor
         # Un directo no tiene duración: sin "!is_live" llenaría el disco.
         opts["match_filter"] = match_filter_func(f"duration <=? {MAX_DURATION_SECONDS} & !is_live")
         opts["postprocessors"] = [

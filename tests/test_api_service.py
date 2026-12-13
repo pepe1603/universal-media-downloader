@@ -51,6 +51,7 @@ def _opts(tmp_path: Path) -> dict:
 def test_opts_limit_scope(tmp_path):
     opts = _opts(tmp_path)
     assert opts["playlistend"] == 1
+    assert opts["noprogress"] is True
     assert opts["match_filter"]({"duration": MAX_DURATION_SECONDS + 1}) is not None
     assert opts["match_filter"]({"duration": 200}) is None
     keys = [p["key"] for p in opts["postprocessors"]]
