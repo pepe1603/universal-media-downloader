@@ -28,7 +28,7 @@ def test_pick_artwork_requires_artist_and_track():
 
 def test_complete_covers_wav(console, wav_file, monkeypatch):
     MetadataHandler(console).embed_metadata(wav_file, AudioMetadata(title="Canción", artist="Art"))
-    monkeypatch.setattr(covers, "fetch_cover", lambda term: JPEG)
+    monkeypatch.setattr(covers, "fetch_cover", lambda *args: JPEG)
 
     summary = covers.complete_covers([wav_file], console)
 
@@ -43,10 +43,26 @@ def test_complete_covers_wav(console, wav_file, monkeypatch):
 
 def test_album_fixed_even_without_cover(console, wav_file, monkeypatch):
     MetadataHandler(console).embed_metadata(wav_file, AudioMetadata(title="T"))
-    monkeypatch.setattr(covers, "fetch_cover", lambda term: None)
+    monkeypatch.setattr(covers, "fetch_cover", lambda *args: None)
     summary = covers.complete_covers([wav_file], console)
     assert summary.not_found == [wav_file.name]
     assert read_metadata(wav_file)[0].album == "T - Single"
+
+
+def test_unknown_artist_is_not_invented(console, wav_file, monkeypatch):
+    monkeypatch.setattr(covers, "fetch_cover", lambda *args: None)
+    covers.complete_covers([wav_file], console)
+    assert "TPE1" not in WAVE(wav_file).tags
+
+
+def test_pick_artwork_prefers_own_album_and_plain_version():
+    def result(name, album, url):
+        return {"trackName": name, "artistName": "A", "collectionName": album, "artworkUrl100": url}
+
+    results = [result("Song (Remix)", "Remixes", "remix"), result("Song", "Hits", "hits"),
+               result("Song", "Disco", "disco")]
+    assert covers.pick_artwork(results, "A Song") == "hits"
+    assert covers.pick_artwork(results, "A Song", "Disco") == "disco"
 
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="requiere FFmpeg")

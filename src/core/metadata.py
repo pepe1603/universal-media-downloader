@@ -77,7 +77,7 @@ def read_metadata(path: Path) -> tuple[AudioMetadata, bool]:
     title, artist, album, date, genre = (first(key) for key in keys)
     metadata = AudioMetadata(
         title=title or path.stem,
-        artist=artist or "Desconocido",
+        artist=artist,  # vacío si no hay: no inventar etiquetas
         album=album,
         date=date or None,
         genre=genre or None,
@@ -156,7 +156,8 @@ class MetadataHandler:
             tags.add(TIT2(encoding=3, text=metadata.title))
 
             self.console.print(f"[dim]  Agregando artista: {metadata.artist}[/dim]")
-            tags.add(TPE1(encoding=3, text=metadata.artist))
+            if metadata.artist:
+                tags.add(TPE1(encoding=3, text=metadata.artist))
 
             self.console.print(f"[dim]  Agregando álbum: {metadata.album}[/dim]")
             tags.add(TALB(encoding=3, text=metadata.album))
@@ -235,7 +236,8 @@ class MetadataHandler:
 
             # Metadatos básicos
             audio["\xa9nam"] = metadata.title
-            audio["\xa9ART"] = metadata.artist
+            if metadata.artist:
+                audio["\xa9ART"] = metadata.artist
             audio["\xa9alb"] = metadata.album
 
             if metadata.date:
@@ -323,7 +325,8 @@ class MetadataHandler:
 
             # Metadatos básicos (Vorbis comments)
             audio["title"] = metadata.title
-            audio["artist"] = metadata.artist
+            if metadata.artist:
+                audio["artist"] = metadata.artist
             audio["album"] = metadata.album
 
             if metadata.date:
@@ -367,7 +370,8 @@ class MetadataHandler:
             audio = OggVorbis(audio_path)
 
             audio["title"] = metadata.title
-            audio["artist"] = metadata.artist
+            if metadata.artist:
+                audio["artist"] = metadata.artist
             audio["album"] = metadata.album
 
             if metadata.date:
@@ -419,7 +423,8 @@ class MetadataHandler:
 
             tags = audio.tags
             tags.add(TIT2(encoding=3, text=metadata.title))
-            tags.add(TPE1(encoding=3, text=metadata.artist))
+            if metadata.artist:
+                tags.add(TPE1(encoding=3, text=metadata.artist))
             tags.add(TALB(encoding=3, text=metadata.album))
 
             if metadata.date:

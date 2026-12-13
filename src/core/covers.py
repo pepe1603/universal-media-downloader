@@ -81,19 +81,30 @@ def search_term(title: str, artist: str) -> str:
     return f"{artist} {title}"
 
 
-def pick_artwork(results: list[dict], term: str) -> Optional[str]:
-    """URL de la carátula del primer resultado cuyo artista y canción están en ``term``.
+def pick_artwork(results: list[dict], term: str, album: str = "") -> Optional[str]:
+    """URL de la mejor carátula cuyo artista y canción están en ``term``.
 
-    Ante la duda no devuelve nada: una portada equivocada es peor que ninguna.
+    Entre las coincidencias prefiere el álbum que ya tiene el archivo y después
+    la versión que no añade «(Remix)», «(Live)»… Ante la duda no devuelve nada:
+    una portada equivocada es peor que ninguna.
     """
     haystack = f" {_normalize(term)} "
+    wanted_album = _normalize(album)
+    matches = []
     for result in results:
-        track = _normalize(_BRACKETS.sub(" ", result.get("trackName", "")))
+        name = result.get("trackName", "")
+        track = _normalize(_BRACKETS.sub(" ", name))
         artist = _normalize(re.split(r",|&| feat\.? ", result.get("artistName", ""))[0])
         url = result.get("artworkUrl100")
         if url and track and artist and f" {track} " in haystack and f" {artist} " in haystack:
-            return url.replace("100x100bb", ARTWORK_SIZE)
-    return None
+            rank = (
+                _normalize(result.get("collectionName", "")) != wanted_album,
+                f" {_normalize(name)} " not in haystack,
+            )
+            matches.append((rank, url))
+    if not matches:
+        return None
+    return min(matches, key=lambda match: match[0])[1].replace("100x100bb", ARTWORK_SIZE)
 
 
 def _get(url: str) -> bytes:
@@ -105,11 +116,11 @@ def _get(url: str) -> bytes:
     return data
 
 
-def fetch_cover(term: str) -> Optional[bytes]:
+def fetch_cover(term: str, album: str = "") -> Optional[bytes]:
     """Busca ``term`` en iTunes y devuelve la carátula JPEG, o None si no hay."""
     query = urlencode({"term": term, "media": "music", "entity": "song", "limit": SEARCH_LIMIT})
     results = json.loads(_get(f"{SEARCH_URL}?{query}")).get("results", [])
-    url = pick_artwork(results, term)
+    url = pick_artwork(results, term, album)
     if not url:
         return None
     parsed = urlparse(url)
@@ -157,7 +168,7 @@ def complete_covers(files: list[Path], console: Console, replace: bool = False) 
                     last_search = time.monotonic()
                     data = None
                     try:
-                        data = fetch_cover(search_term(metadata.title, metadata.artist))
+                        data = fetch_cover(search_term(metadata.title, metadata.artist), old_album)
                         network_errors = 0
                     except urllib.error.HTTPError as e:
                         if e.code in RATE_LIMIT_CODES:
