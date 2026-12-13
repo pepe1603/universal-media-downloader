@@ -13,6 +13,7 @@ from yt_dlp.utils import match_filter_func
 
 MAX_DURATION_SECONDS = 1800
 _SECONDS_PER_MINUTE = 60
+_ATTEMPTS_ON_403 = 2
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,7 @@ class ApiDownloader(MediaDownloader):
         """Opciones del núcleo más: un solo elemento, duración máxima y portada JPEG."""
         opts = super()._get_ydl_opts(quality, output_path, platform, download_thumbnail)
         opts["playlistend"] = 1
+        opts["color"] = "never"  # sin códigos ANSI en el "detail" que ve el cliente
         opts["noprogress"] = True  # "quiet" no basta: la barra acaba en el log del servidor
         # Un directo no tiene duración: sin "!is_live" llenaría el disco.
         opts["match_filter"] = match_filter_func(f"duration <=? {MAX_DURATION_SECONDS} & !is_live")
@@ -73,7 +75,11 @@ def fetch_song(
     """
     console = Console(quiet=True)
     downloader = ApiDownloader(data_dir, console, Database(workdir / "umd.db", console))
-    result = downloader.download(url, Quality.AUDIO, workdir, platform, download_thumbnail=True)
+    # YouTube responde 403 de forma esporádica; volver a extraer da un enlace nuevo.
+    for _ in range(_ATTEMPTS_ON_403):
+        result = downloader.download(url, Quality.AUDIO, workdir, platform, download_thumbnail=True)
+        if result.success or "403" not in (result.error_message or ""):
+            break
 
     if not result.success:
         message = result.error_message or "No se pudo descargar"

@@ -52,6 +52,7 @@ def test_opts_limit_scope(tmp_path):
     opts = _opts(tmp_path)
     assert opts["playlistend"] == 1
     assert opts["noprogress"] is True
+    assert opts["color"] == "never"
     assert opts["match_filter"]({"duration": MAX_DURATION_SECONDS + 1}) is not None
     assert opts["match_filter"]({"duration": 200}) is None
     keys = [p["key"] for p in opts["postprocessors"]]
@@ -90,3 +91,32 @@ def test_missing_file_is_failure(monkeypatch, tmp_path):
     monkeypatch.setattr(service.ApiDownloader, "download", lambda *a, **k: ghost)
     with pytest.raises(DownloadFailed, match="30 minutos"):
         fetch_song(URL, "YouTube", AudioFormat.MP3, tmp_path, tmp_path / "data")
+
+
+@pytest.mark.parametrize(
+    "error, calls", [("HTTP Error 403: Forbidden", 2), ("Video unavailable", 1)]
+)
+def test_only_403_is_retried(monkeypatch, tmp_path, error, calls):
+    seen: list[int] = []
+
+    def download(*args, **kwargs):
+        seen.append(1)
+        return DownloadResult(success=False, error_message=error)
+
+    monkeypatch.setattr(service.ApiDownloader, "download", download)
+    with pytest.raises(DownloadFailed, match=error):
+        fetch_song(URL, "YouTube", AudioFormat.MP3, tmp_path, tmp_path / "data")
+    assert len(seen) == calls
+
+
+@needs_ffmpeg
+def test_retry_after_403_succeeds(monkeypatch, tmp_path):
+    _fake_download(monkeypatch)
+    working = ApiDownloader.download
+    replies = [DownloadResult(success=False, error_message="HTTP Error 403: Forbidden")]
+
+    def flaky(*args, **kwargs):
+        return replies.pop() if replies else working(*args, **kwargs)
+
+    monkeypatch.setattr(service.ApiDownloader, "download", flaky)
+    assert fetch_song(URL, "YouTube", AudioFormat.MP3, tmp_path, tmp_path / "data").exists()
