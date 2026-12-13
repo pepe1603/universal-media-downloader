@@ -30,7 +30,7 @@ from src.core.batch import (
     looks_like_batch_file,
     parse_batch_file,
 )
-from src.core.converter import AudioConverter, AudioFormat
+from src.core.converter import AudioConverter, AudioFormat, recommended_audio_format
 from src.core.cookies import Browser, CookieManager
 from src.core.covers import SECONDS_BETWEEN_SEARCHES, complete_covers, list_audio_files
 from src.core.dependencies import DependencyChecker
@@ -455,11 +455,14 @@ class UniversalDownloader:
 
     def _select_audio_format(self) -> Optional[AudioFormat]:
         """Seleccionar formato de audio."""
-        self.console.print("\n[bold]¿En qué formato? [dim](si no sabes, elige MP3)[/dim][/bold]")
         formats = list(AudioFormat)
+        recommended = recommended_audio_format(self.env_info.env_type if self.env_info else None)
+        system = self.env_info.display_name if self.env_info else "tu equipo"
+        self.console.print("\n[bold]¿En qué formato? [dim](Enter elige el recomendado)[/dim][/bold]")
         key = ask_menu(self.console, [
-            MenuOption(str(i), fmt.description) for i, fmt in enumerate(formats, 1)
-        ])
+            MenuOption(str(i), fmt.description, f"⭐ Recomendado en {system}" if fmt == recommended else "")
+            for i, fmt in enumerate(formats, 1)
+        ], default=str(formats.index(recommended) + 1))
         if key == BACK_KEY:
             return None
         return formats[int(key) - 1]

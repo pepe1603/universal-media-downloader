@@ -136,8 +136,8 @@ Los números son los mismos en computadora y móvil (en computadora no aparece e
 
 1. Elige **1 Descargar** y pega el enlace.
 2. Elige **3 Solo audio**.
-3. Elige el formato (si no sabes cuál, MP3):
-    - 1: MP3 (Recomendado)
+3. Elige el formato. El menú marca el recomendado para tu sistema (M4A en macOS; MP3 en Android, Windows y Linux) y Enter lo elige:
+    - 1: MP3 (Compatible con todo)
     - 2: M4A (Apple/iOS)
     - 3: FLAC (Sin pérdida)
     - 4: OGG (Código abierto)

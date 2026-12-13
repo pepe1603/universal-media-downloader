@@ -2,7 +2,8 @@ import shutil
 from pathlib import Path
 
 import pytest
-from src.core.converter import AudioConverter, AudioFormat
+from src.core.converter import AudioConverter, AudioFormat, recommended_audio_format
+from src.core.environment import EnvironmentType
 
 
 @pytest.fixture
@@ -45,3 +46,9 @@ def test_convert_wav_to_flac_real(conv, wav_file, tmp_path):
     assert res.success is True
     assert Path(res.output_path).suffix == ".flac"
     assert Path(res.output_path).stat().st_size > 0
+
+
+def test_recommended_audio_format():
+    assert recommended_audio_format(EnvironmentType.MACOS) == AudioFormat.M4A
+    for env in (EnvironmentType.TERMUX, EnvironmentType.WINDOWS, EnvironmentType.LINUX, None):
+        assert recommended_audio_format(env) == AudioFormat.MP3

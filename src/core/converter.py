@@ -13,6 +13,8 @@ from typing import Optional
 
 from rich.console import Console
 
+from src.core.environment import EnvironmentType
+
 logger = logging.getLogger(__name__)
 
 
@@ -29,7 +31,7 @@ class AudioFormat(Enum):
     def description(self) -> str:
         """Descripción del formato."""
         descriptions = {
-            AudioFormat.MP3: "MP3 (Recomendado - Compatible)",
+            AudioFormat.MP3: "MP3 (Compatible con todo)",
             AudioFormat.M4A: "M4A (Apple/iOS)",
             AudioFormat.FLAC: "FLAC (Sin pérdida)",
             AudioFormat.OGG: "OGG (Código abierto)",
@@ -57,6 +59,18 @@ class ConversionResult:
     success: bool
     output_path: Optional[Path] = None
     error_message: Optional[str] = None
+
+
+def recommended_audio_format(env_type: Optional[EnvironmentType]) -> AudioFormat:
+    """Formato de audio recomendado para el sistema donde se ejecuta.
+
+    Args:
+        env_type: Entorno detectado, o None si no se detectó.
+
+    Returns:
+        M4A en macOS (ecosistema Apple); MP3 en el resto, por compatibilidad.
+    """
+    return AudioFormat.M4A if env_type == EnvironmentType.MACOS else AudioFormat.MP3
 
 
 class AudioConverter:
